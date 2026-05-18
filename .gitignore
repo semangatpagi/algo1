@@ -19,7 +19,8 @@ build/
 .eggs/
 
 # uv
-uv.lock
+# uv.lock is intentionally tracked — reproducible installs for a deployed trading engine
+# uv.lock
 
 # Testing & linting
 .pytest_cache/
