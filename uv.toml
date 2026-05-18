@@ -5,8 +5,6 @@
 # Python 3.11 skips all .pth files when the site-packages path contains spaces,
 # breaking editable installs. Workaround: always run via:
 #
-#   UV_ENV_FILE=.env uv run python ...
-#   # or:
-#   PYTHONPATH=src uv run python ...
+#   uv run python ...   ← works because env-file = ".env" is set in pyproject.toml [tool.uv]
 #
 # The .env file sets PYTHONPATH=src which resolves the src/ layout correctly.

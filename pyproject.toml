@@ -53,4 +53,11 @@ python_version = "3.11"
 asyncio_mode = "auto"
 testpaths = ["tests"]
 
+[tool.uv]
+# Workaround: Python 3.11 silently skips .pth files when the site-packages path
+# contains spaces (this project lives on iCloud Drive). Setting env-file here
+# ensures `uv run` always loads PYTHONPATH=src from .env so the src/ layout works.
+# Remove when project moves to a space-free path.
+env-file = ".env"
+
 
