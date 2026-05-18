@@ -1,0 +1,36 @@
+# Secrets — NEVER commit
+.env
+*.env
+secrets/
+
+# Data & logs — generated at runtime
+data/
+logs/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+.eggs/
+
+# uv
+uv.lock
+
+# Testing & linting
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
