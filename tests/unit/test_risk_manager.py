@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 
-from algo1.core.errors import MissingStopLossError
+from algo1.core.errors import MaxDrawdownBreachedError, MissingStopLossError
 from algo1.core.models import Order
 from algo1.core.types import OrderType, Side
 from algo1.risk.manager import RiskManager
@@ -149,3 +149,51 @@ def test_position_size_negative_equity_raises(rm: RiskManager) -> None:
             stop_loss_price=Decimal("95"),
             equity=Decimal("-500"),
         )
+
+
+# ── update_equity / drawdown ───────────────────────────────────────────────────
+
+
+def test_peak_equity_starts_at_initial(rm: RiskManager) -> None:
+    assert rm.peak_equity == INITIAL_EQUITY
+
+
+def test_update_equity_raises_peak_on_new_high(rm: RiskManager) -> None:
+    rm.update_equity(Decimal("11000"))
+    assert rm.peak_equity == Decimal("11000")
+
+
+def test_update_equity_no_error_within_limit(rm: RiskManager) -> None:
+    # 10% limit; 9.99% drawdown → no error
+    rm.update_equity(Decimal("9001"))  # drawdown = 9.99%
+
+
+def test_update_equity_no_error_at_exact_limit(rm: RiskManager) -> None:
+    # 10% limit; exactly 10% drawdown → no error (not strictly greater than)
+    rm.update_equity(Decimal("9000"))  # drawdown = 10.00% exactly
+
+
+def test_update_equity_raises_past_limit(rm: RiskManager) -> None:
+    with pytest.raises(MaxDrawdownBreachedError) as exc_info:
+        rm.update_equity(Decimal("8999"))  # drawdown ≈ 10.01%
+    err = exc_info.value
+    assert "10.00%" in str(err) or "0.10" in str(err)
+
+
+def test_update_equity_peak_doesnt_drop(rm: RiskManager) -> None:
+    rm.update_equity(Decimal("12000"))  # new peak
+    rm.update_equity(Decimal("11000"))  # drawdown from 12k, but < 10%
+    assert rm.peak_equity == Decimal("12000")  # peak stays at 12k
+
+
+def test_update_equity_drawdown_computed_from_peak_not_initial(rm: RiskManager) -> None:
+    # Peak climbs to 12000 first; then drops to 10900 (9.17% from peak) → no error
+    rm.update_equity(Decimal("12000"))
+    rm.update_equity(Decimal("10900"))  # 9.17% drawdown from 12000 → fine
+
+
+def test_update_equity_raises_from_new_peak(rm: RiskManager) -> None:
+    # After climbing, drawdown from new peak triggers the breaker
+    rm.update_equity(Decimal("12000"))  # peak = 12000
+    with pytest.raises(MaxDrawdownBreachedError):
+        rm.update_equity(Decimal("10799"))  # drawdown = 10.01% from 12000

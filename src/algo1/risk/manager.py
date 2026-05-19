@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from algo1.core.errors import MissingStopLossError
+from algo1.core.errors import MaxDrawdownBreachedError, MissingStopLossError
 from algo1.core.models import Order
 
 
@@ -57,3 +57,14 @@ class RiskManager:
                 f"entry_price == stop_loss_price ({entry_price}) — risk per unit is zero"
             )
         return risk_amount / risk_per_unit
+
+    def update_equity(self, current_equity: Decimal) -> None:
+        """Update peak equity tracker. Raise MaxDrawdownBreachedError if drawdown exceeds limit.
+
+        Call once per equity snapshot — after each fill or bar close.
+        """
+        if current_equity > self._peak_equity:
+            self._peak_equity = current_equity
+        drawdown = (self._peak_equity - current_equity) / self._peak_equity
+        if drawdown > self.max_drawdown_pct:
+            raise MaxDrawdownBreachedError(drawdown, self.max_drawdown_pct)
