@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from algo1.strategy.base import Strategy
+from algo1.strategy import Strategy
 
 
 def test_strategy_cannot_be_instantiated_directly() -> None:
