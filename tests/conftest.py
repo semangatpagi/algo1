@@ -1,8 +1,10 @@
 from decimal import Decimal
 
+import pandas as pd
 import pytest
 
 from algo1.brokers.paper import PaperBroker
+from tests.fixtures import death_cross_df, golden_cross_df
 
 
 @pytest.fixture
@@ -13,3 +15,13 @@ def paper_broker() -> PaperBroker:
     b.update_price("XAUTUSDT", Decimal("2000"))
     b.update_price("ETH-PERP", Decimal("3000"))
     return b
+
+
+@pytest.fixture
+def golden_cross_ohlcv() -> pd.DataFrame:
+    return golden_cross_df()
+
+
+@pytest.fixture
+def death_cross_ohlcv() -> pd.DataFrame:
+    return death_cross_df()
