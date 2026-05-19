@@ -48,6 +48,7 @@ ignore = ["E501"]
 [tool.mypy]
 strict = true
 python_version = "3.11"
+namespace_packages = false
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

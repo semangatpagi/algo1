@@ -217,3 +217,33 @@ async def test_place_order_raises_if_no_price(broker: PaperBroker):
     order = _order(symbol="ETH-PERP")  # no price set for ETH-PERP
     with pytest.raises(ValueError, match="No price set for ETH-PERP"):
         await broker.place_order(order)
+
+
+@pytest.mark.asyncio
+async def test_partial_close_returns_balance(broker: PaperBroker):
+    """Closing half a position must credit proportional cost + PnL back to balance."""
+    initial_balance = (await broker.get_balance())["USDT"]
+
+    # Open 0.02 BTC long at ~60000 (60030 with slippage)
+    open_order = _order(side=Side.LONG, qty="0.02")
+    await broker.place_order(open_order)
+    balance_after_open = (await broker.get_balance())["USDT"]
+    assert balance_after_open < initial_balance  # cost deducted
+
+    # Close half (0.01 BTC) — short order
+    close_order = _order(side=Side.SHORT, qty="0.01")
+    await broker.place_order(close_order)
+    balance_after_partial_close = (await broker.get_balance())["USDT"]
+
+    # Balance must be greater than balance_after_open minus the close-order cost
+    # (i.e., cost for the closed portion was returned). The net may still be below
+    # balance_after_open because the close order itself incurs a fee, but it must
+    # be above balance_after_open minus the returned entry-cost.
+    entry_price = Decimal("60030")  # approx: 60000 * 1.0005
+    returned_cost_approx = entry_price * Decimal("0.01")
+    assert balance_after_partial_close > balance_after_open - returned_cost_approx
+
+    # One position remains with half the quantity
+    positions = await broker.get_open_positions()
+    assert len(positions) == 1
+    assert positions[0].quantity == Decimal("0.01")

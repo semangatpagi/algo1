@@ -228,7 +228,18 @@ class PaperBroker(BrokerAdapter):
                 )
                 del self._positions[symbol]
             else:
-                # Partial close
+                # Partial close: return cost + PnL for the closed portion
+                closed_qty = fill.quantity
+                if existing.side == Side.LONG:
+                    pnl_on_closed = (fill.price - existing.entry_price) * closed_qty
+                else:
+                    pnl_on_closed = (existing.entry_price - fill.price) * closed_qty
+                returned_cost = existing.entry_price * closed_qty
+                self._balance[self._base_currency] = (
+                    self._balance.get(self._base_currency, Decimal(0))
+                    + returned_cost
+                    + pnl_on_closed
+                )
                 remaining_qty = existing.quantity - fill.quantity
                 self._positions[symbol] = Position(
                     symbol=symbol,

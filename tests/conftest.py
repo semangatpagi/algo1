@@ -1,5 +1,7 @@
-import pytest
 from decimal import Decimal
+
+import pytest
+
 from algo1.brokers.paper import PaperBroker
 
 
