@@ -131,3 +131,21 @@ def test_position_size_zero_distance_raises(rm: RiskManager) -> None:
             stop_loss_price=Decimal("100"),
             equity=Decimal("10000"),
         )
+
+
+def test_position_size_zero_equity_raises(rm: RiskManager) -> None:
+    with pytest.raises(ValueError, match="equity must be positive"):
+        rm.position_size(
+            entry_price=Decimal("100"),
+            stop_loss_price=Decimal("95"),
+            equity=Decimal("0"),
+        )
+
+
+def test_position_size_negative_equity_raises(rm: RiskManager) -> None:
+    with pytest.raises(ValueError, match="equity must be positive"):
+        rm.position_size(
+            entry_price=Decimal("100"),
+            stop_loss_price=Decimal("95"),
+            equity=Decimal("-500"),
+        )

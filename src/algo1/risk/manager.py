@@ -44,8 +44,12 @@ class RiskManager:
         """Compute quantity so that hitting stop_loss_price loses risk_per_trade_pct × equity.
 
         Returns quantity in base asset units (e.g. BTC, XAU).
+        Caller is responsible for rounding to the instrument's lot size before order submission.
         Raises ValueError if entry_price == stop_loss_price (zero risk distance).
+        Raises ValueError if equity is not positive.
         """
+        if equity <= Decimal(0):
+            raise ValueError(f"equity must be positive, got {equity}")
         risk_amount = equity * self.risk_per_trade_pct
         risk_per_unit = abs(entry_price - stop_loss_price)
         if risk_per_unit == Decimal(0):
