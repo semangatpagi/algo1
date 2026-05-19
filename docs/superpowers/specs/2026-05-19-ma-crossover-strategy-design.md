@@ -48,6 +48,33 @@ Dicatat eksplisit (aturan CLAUDE.md: surface, jangan resolve diam-diam).
    Penanganan posisi terbuka saat sinyal berlawanan = tanggung jawab layer
    execution (belum ada — di luar scope slice ini).
 
+## Profit Considerations
+
+Ditambahkan 2026-05-19 atas arahan user: *"saya tetap mengejar profit, masukkan
+dalam pertimbangan."* Refine (bukan kontradiksi) `energy.md` "safety >
+sophistication" — MVP diterima, tapi profit tetap di radar, bukan ditunda tanpa
+batas.
+
+**Kejujuran desain:** MA Crossover 20/50 adalah **pembuktian pipa, bukan edge**.
+Crossover klasik umumnya rugi setelah fee + slippage di mayoritas aset. Slice ini
+berharga karena membuktikan rantai OHLCV→Fill, **bukan** karena menghasilkan cuan.
+Jangan tafsirkan "pipeline hijau" = "bot profit".
+
+**Dampak ke scope slice ini:** tidak ada — scope tetap seperti disetujui (anti
+over-engineer, `energy.md`). Profit ditangani lewat **urutan prioritas roadmap**,
+bukan dengan membengkakkan slice.
+
+**Prioritas pasca-slice (revisi):** setelah pipa terbukti, prioritas berikutnya
+**bukan** menambah strategi, melainkan **infrastruktur ukur profit** —
+backtest/walk-forward, fee + slippage dimasukkan ke PnL, metrik expectancy /
+R-multiple / Sharpe. Tanpa ini, "mengejar profit" = menebak. Sejalan
+`frustrations.md` (backtest != live, walk-forward dulu) & `monkeymind.md`
+(expectancy, R-multiple, Sharpe).
+
+**Hook yang sudah ada (tidak perlu rework):** `Fill` punya `fee`/`fee_currency`;
+`Position` punya `unrealized_pnl` & `r_multiple`. Desain ini tidak menutup jalan
+ke pengukuran profit nanti.
+
 ## Architecture
 
 ```
