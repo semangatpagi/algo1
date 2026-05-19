@@ -1,3 +1,4 @@
 from .base import Strategy
+from .ma_crossover import MACrossover
 
-__all__ = ["Strategy"]
+__all__ = ["MACrossover", "Strategy"]
