@@ -76,3 +76,58 @@ def test_init_raises_on_zero_drawdown_pct() -> None:
 def test_init_raises_on_drawdown_pct_above_one() -> None:
     with pytest.raises(ValueError, match="max_drawdown_pct"):
         RiskManager(initial_equity=INITIAL_EQUITY, max_drawdown_pct=Decimal("1.01"))
+
+
+# ── position_size ──────────────────────────────────────────────────────────────
+
+
+def test_position_size_basic(rm: RiskManager) -> None:
+    # 1% of 10,000 = $100 at risk. Entry 100, stop 95 = $5 distance.
+    # Size = 100 / 5 = 20.0 units
+    size = rm.position_size(
+        entry_price=Decimal("100"),
+        stop_loss_price=Decimal("95"),
+        equity=Decimal("10000"),
+    )
+    assert size == Decimal("20")
+
+
+def test_position_size_tight_stop(rm: RiskManager) -> None:
+    # 1% of 10,000 = $100 at risk. Entry 100, stop 99 = $1 distance.
+    # Size = 100 / 1 = 100 units
+    size = rm.position_size(
+        entry_price=Decimal("100"),
+        stop_loss_price=Decimal("99"),
+        equity=Decimal("10000"),
+    )
+    assert size == Decimal("100")
+
+
+def test_position_size_short_side(rm: RiskManager) -> None:
+    # Short: entry 100, stop 105 = $5 distance (abs). Same result as long.
+    size = rm.position_size(
+        entry_price=Decimal("100"),
+        stop_loss_price=Decimal("105"),
+        equity=Decimal("10000"),
+    )
+    assert size == Decimal("20")
+
+
+def test_position_size_custom_risk_pct() -> None:
+    rm2 = RiskManager(initial_equity=Decimal("10000"), risk_per_trade_pct=Decimal("0.02"))
+    # 2% of 10,000 = $200. Entry 100, stop 90 = $10 distance. Size = 20.
+    size = rm2.position_size(
+        entry_price=Decimal("100"),
+        stop_loss_price=Decimal("90"),
+        equity=Decimal("10000"),
+    )
+    assert size == Decimal("20")
+
+
+def test_position_size_zero_distance_raises(rm: RiskManager) -> None:
+    with pytest.raises(ValueError, match="zero"):
+        rm.position_size(
+            entry_price=Decimal("100"),
+            stop_loss_price=Decimal("100"),
+            equity=Decimal("10000"),
+        )

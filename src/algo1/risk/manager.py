@@ -34,3 +34,22 @@ class RiskManager:
         """Raise MissingStopLossError if the order has no stop_loss_price."""
         if order.stop_loss_price is None:
             raise MissingStopLossError(order.symbol)
+
+    def position_size(
+        self,
+        entry_price: Decimal,
+        stop_loss_price: Decimal,
+        equity: Decimal,
+    ) -> Decimal:
+        """Compute quantity so that hitting stop_loss_price loses risk_per_trade_pct × equity.
+
+        Returns quantity in base asset units (e.g. BTC, XAU).
+        Raises ValueError if entry_price == stop_loss_price (zero risk distance).
+        """
+        risk_amount = equity * self.risk_per_trade_pct
+        risk_per_unit = abs(entry_price - stop_loss_price)
+        if risk_per_unit == Decimal(0):
+            raise ValueError(
+                f"entry_price == stop_loss_price ({entry_price}) — risk per unit is zero"
+            )
+        return risk_amount / risk_per_unit
