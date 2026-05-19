@@ -43,6 +43,8 @@ def test_fast_must_be_less_than_slow() -> None:
 def test_periods_must_be_positive() -> None:
     with pytest.raises(ValueError, match="fast_period"):
         _mc(fast_period=0, slow_period=50)
+    with pytest.raises(ValueError, match="fast_period"):
+        _mc(fast_period=1, slow_period=0)
 
 
 def test_stop_loss_pct_must_be_in_open_unit_interval() -> None:

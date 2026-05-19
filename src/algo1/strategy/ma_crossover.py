@@ -28,6 +28,7 @@ class MACrossover(Strategy):
         slow_period: int = 50,
         stop_loss_pct: Decimal = Decimal("0.02"),
     ) -> None:
+        super().__init__()
         if not (0 < fast_period < slow_period):
             raise ValueError(
                 f"fast_period must be > 0 and < slow_period "
