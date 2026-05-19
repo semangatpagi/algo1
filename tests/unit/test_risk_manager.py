@@ -66,3 +66,13 @@ def test_init_raises_on_zero_risk_pct() -> None:
 def test_init_raises_on_risk_pct_above_one() -> None:
     with pytest.raises(ValueError, match="risk_per_trade_pct"):
         RiskManager(initial_equity=INITIAL_EQUITY, risk_per_trade_pct=Decimal("1.01"))
+
+
+def test_init_raises_on_zero_drawdown_pct() -> None:
+    with pytest.raises(ValueError, match="max_drawdown_pct"):
+        RiskManager(initial_equity=INITIAL_EQUITY, max_drawdown_pct=Decimal("0"))
+
+
+def test_init_raises_on_drawdown_pct_above_one() -> None:
+    with pytest.raises(ValueError, match="max_drawdown_pct"):
+        RiskManager(initial_equity=INITIAL_EQUITY, max_drawdown_pct=Decimal("1.01"))
