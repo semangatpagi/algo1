@@ -73,6 +73,7 @@ def test_on_bar_returns_none_on_flat_market() -> None:
 
 
 def test_on_bar_returns_none_when_already_crossed() -> None:
+    """Anti-spam: after a cross, subsequent bars where fast > slow persists must not emit."""
     # Cross happens early in the rise; last bar is far past it (no fresh transition)
     mc = _mc()
     closes = np.concatenate([np.linspace(100, 50, 60), np.linspace(50, 130, 80)])

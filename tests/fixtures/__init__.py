@@ -3,6 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+# Must match MACrossover defaults — keep in sync if those defaults change.
 FAST_PERIOD = 20
 SLOW_PERIOD = 50
 

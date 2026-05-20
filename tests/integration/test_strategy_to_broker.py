@@ -57,8 +57,11 @@ async def test_signal_flows_through_risk_to_filled_order() -> None:
     # 6. Full chain proven
     assert result.status == OrderStatus.FILLED
     assert len(result.fills) == 1
+    # PaperBroker fills exact quantity; lot-size rounding is caller responsibility
+    # (see RiskManager.position_size docstring).
     assert result.fills[0].quantity == qty
     assert result.fills[0].symbol == "BTC-PERP"
     positions = await broker.get_open_positions()
     assert len(positions) == 1
     assert positions[0].side == Side.LONG
+    assert positions[0].quantity == qty

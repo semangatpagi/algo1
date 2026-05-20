@@ -18,5 +18,10 @@ class Strategy(ABC):
 
     @abstractmethod
     def on_bar(self, ohlcv: pd.DataFrame) -> Signal | None:
-        """Return a Signal if there is a setup on the last bar, else None."""
+        """Return a Signal if there is a setup on the last bar, else None.
+
+        The DataFrame must have columns ``open``, ``high``, ``low``, ``close``
+        (``volume`` is optional, currently unused) and a ``DatetimeIndex``
+        sorted ascending. The last row is the most recent CLOSED bar.
+        """
         ...
