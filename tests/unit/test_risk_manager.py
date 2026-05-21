@@ -305,3 +305,18 @@ def test_validate_order_quantity_check_fires_before_stop_loss_check(rm: RiskMana
     order = _order(quantity=Decimal("0"), stop_loss_price=None)
     with pytest.raises(OrderRejectedError):
         rm.validate_order(order)
+
+
+# ── update_equity: wiped-account coverage ─────────────────────────────────────
+
+
+def test_update_equity_raises_on_zero_equity(rm: RiskManager) -> None:
+    # Wiped account: drawdown = (10000 - 0) / 10000 = 100% > 10% limit.
+    with pytest.raises(MaxDrawdownBreachedError):
+        rm.update_equity(Decimal("0"))
+
+
+def test_update_equity_raises_on_negative_equity(rm: RiskManager) -> None:
+    # Worse than wiped: drawdown > 100%, breaker trips.
+    with pytest.raises(MaxDrawdownBreachedError):
+        rm.update_equity(Decimal("-100"))
