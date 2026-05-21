@@ -295,8 +295,9 @@ def test_validate_order_raises_on_zero_quantity(rm: RiskManager) -> None:
 
 def test_validate_order_raises_on_negative_quantity(rm: RiskManager) -> None:
     order = _order(quantity=Decimal("-0.1"), stop_loss_price=Decimal("58000"))
-    with pytest.raises(OrderRejectedError):
+    with pytest.raises(OrderRejectedError) as exc_info:
         rm.validate_order(order)
+    assert "quantity" in str(exc_info.value)
 
 
 def test_validate_order_quantity_check_fires_before_stop_loss_check(rm: RiskManager) -> None:
