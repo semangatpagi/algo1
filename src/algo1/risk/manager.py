@@ -2,7 +2,11 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from algo1.core.errors import MaxDrawdownBreachedError, MissingStopLossError
+from algo1.core.errors import (
+    InsufficientMarginError,
+    MaxDrawdownBreachedError,
+    MissingStopLossError,
+)
 from algo1.core.models import Order
 
 
@@ -14,6 +18,7 @@ class RiskManager:
         initial_equity: Decimal,
         risk_per_trade_pct: Decimal = Decimal("0.01"),
         max_drawdown_pct: Decimal = Decimal("0.10"),
+        max_notional_pct: Decimal = Decimal("1.0"),
     ) -> None:
         if initial_equity <= Decimal(0):
             raise ValueError("initial_equity must be positive")
@@ -21,9 +26,12 @@ class RiskManager:
             raise ValueError("risk_per_trade_pct must be in (0, 1]")
         if not (Decimal(0) < max_drawdown_pct <= Decimal(1)):
             raise ValueError("max_drawdown_pct must be in (0, 1]")
+        if not (Decimal(0) < max_notional_pct <= Decimal(1)):
+            raise ValueError("max_notional_pct must be in (0, 1]")
 
         self.risk_per_trade_pct = risk_per_trade_pct
         self.max_drawdown_pct = max_drawdown_pct
+        self.max_notional_pct = max_notional_pct
         self._peak_equity = initial_equity
 
     @property
@@ -47,6 +55,7 @@ class RiskManager:
         Caller is responsible for rounding to the instrument's lot size before order submission.
         Raises ValueError if entry_price == stop_loss_price (zero risk distance).
         Raises ValueError if equity is not positive.
+        Raises InsufficientMarginError if the computed notional exceeds max_notional_pct × equity.
         """
         if equity <= Decimal(0):
             raise ValueError(f"equity must be positive, got {equity}")
@@ -56,7 +65,18 @@ class RiskManager:
             raise ValueError(
                 f"entry_price == stop_loss_price ({entry_price}) — risk per unit is zero"
             )
-        return risk_amount / risk_per_unit
+        qty = risk_amount / risk_per_unit
+
+        notional = qty * entry_price
+        cap = self.max_notional_pct * equity
+        if notional > cap:
+            raise InsufficientMarginError(
+                required=notional,
+                available=cap,
+                currency="USDT",
+            )
+
+        return qty
 
     def update_equity(self, current_equity: Decimal) -> None:
         """Update peak equity tracker. Raise MaxDrawdownBreachedError if drawdown exceeds limit.

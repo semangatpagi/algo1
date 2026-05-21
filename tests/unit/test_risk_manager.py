@@ -4,7 +4,11 @@ from uuid import uuid4
 
 import pytest
 
-from algo1.core.errors import MaxDrawdownBreachedError, MissingStopLossError
+from algo1.core.errors import (
+    InsufficientMarginError,
+    MaxDrawdownBreachedError,
+    MissingStopLossError,
+)
 from algo1.core.models import Order
 from algo1.core.types import OrderType, Side
 from algo1.risk.manager import RiskManager
@@ -197,3 +201,76 @@ def test_update_equity_raises_from_new_peak(rm: RiskManager) -> None:
     rm.update_equity(Decimal("12000"))  # peak = 12000
     with pytest.raises(MaxDrawdownBreachedError):
         rm.update_equity(Decimal("10799"))  # drawdown = 10.01% from 12000
+
+
+# ── __init__ validation: max_notional_pct ─────────────────────────────────────
+
+
+def test_max_notional_pct_default_is_one(rm: RiskManager) -> None:
+    assert rm.max_notional_pct == Decimal("1.0")
+
+
+def test_init_raises_on_zero_max_notional_pct() -> None:
+    with pytest.raises(ValueError, match="max_notional_pct"):
+        RiskManager(initial_equity=INITIAL_EQUITY, max_notional_pct=Decimal("0"))
+
+
+def test_init_raises_on_max_notional_pct_above_one() -> None:
+    with pytest.raises(ValueError, match="max_notional_pct"):
+        RiskManager(initial_equity=INITIAL_EQUITY, max_notional_pct=Decimal("1.01"))
+
+
+def test_init_accepts_custom_max_notional_pct() -> None:
+    rm_custom = RiskManager(initial_equity=INITIAL_EQUITY, max_notional_pct=Decimal("0.8"))
+    assert rm_custom.max_notional_pct == Decimal("0.8")
+
+
+# ── position_size: max-notional cap ───────────────────────────────────────────
+
+
+def test_position_size_at_exact_cap_does_not_raise(rm: RiskManager) -> None:
+    # Default risk 1% of 10,000 = $100. Entry 100, stop 99 → risk_per_unit = 1.
+    # qty = 100/1 = 100. notional = 100 * 100 = 10,000 = exactly 100% × equity.
+    size = rm.position_size(
+        entry_price=Decimal("100"),
+        stop_loss_price=Decimal("99"),
+        equity=Decimal("10000"),
+    )
+    assert size == Decimal("100")
+
+
+def test_position_size_past_cap_raises_insufficient_margin(rm: RiskManager) -> None:
+    # Tight SL: entry 100, stop 99.5 → risk_per_unit = 0.5.
+    # qty = 100/0.5 = 200. notional = 200 * 100 = 20,000 > cap 10,000.
+    with pytest.raises(InsufficientMarginError) as exc_info:
+        rm.position_size(
+            entry_price=Decimal("100"),
+            stop_loss_price=Decimal("99.5"),
+            equity=Decimal("10000"),
+        )
+    assert "Insufficient margin" in str(exc_info.value)
+
+
+def test_position_size_custom_cap_triggers_earlier() -> None:
+    rm_tight = RiskManager(initial_equity=INITIAL_EQUITY, max_notional_pct=Decimal("0.5"))
+    # Cap = 0.5 × 10,000 = 5,000.
+    # Entry 100, stop 98.4 → risk_per_unit = 1.6. qty = 100/1.6 = 62.5.
+    # notional = 62.5 * 100 = 6,250 > cap 5,000.
+    with pytest.raises(InsufficientMarginError):
+        rm_tight.position_size(
+            entry_price=Decimal("100"),
+            stop_loss_price=Decimal("98.4"),
+            equity=Decimal("10000"),
+        )
+
+
+def test_position_size_default_scenario_passes_cap(rm: RiskManager) -> None:
+    # Regression guard: MA Crossover default (1% risk, 2% SL, 10k equity).
+    # Entry 100, stop 98 → risk_per_unit = 2. qty = 100/2 = 50.
+    # notional = 50 * 100 = 5,000 = 50% × equity, well under cap 100%.
+    size = rm.position_size(
+        entry_price=Decimal("100"),
+        stop_loss_price=Decimal("98"),
+        equity=Decimal("10000"),
+    )
+    assert size == Decimal("50")
