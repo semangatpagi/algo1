@@ -70,6 +70,7 @@ class RiskManager:
         notional = qty * entry_price
         cap = self.max_notional_pct * equity
         if notional > cap:
+            # MVP: hardcoded USDT; promote to constructor param when multi-currency is needed.
             raise InsufficientMarginError(
                 required=notional,
                 available=cap,

@@ -249,6 +249,8 @@ def test_position_size_past_cap_raises_insufficient_margin(rm: RiskManager) -> N
             equity=Decimal("10000"),
         )
     assert "Insufficient margin" in str(exc_info.value)
+    assert exc_info.value.required == Decimal("20000")
+    assert exc_info.value.available == Decimal("10000")
 
 
 def test_position_size_custom_cap_triggers_earlier() -> None:
