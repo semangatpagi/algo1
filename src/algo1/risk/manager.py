@@ -6,6 +6,7 @@ from algo1.core.errors import (
     InsufficientMarginError,
     MaxDrawdownBreachedError,
     MissingStopLossError,
+    OrderRejectedError,
 )
 from algo1.core.models import Order
 
@@ -39,7 +40,18 @@ class RiskManager:
         return self._peak_equity
 
     def validate_order(self, order: Order) -> None:
-        """Raise MissingStopLossError if the order has no stop_loss_price."""
+        """Reject orders that violate risk rules.
+
+        Fires checks in order: quantity > 0 (cheapest, structural), then stop loss.
+        Raises OrderRejectedError if quantity <= 0.
+        Raises MissingStopLossError if stop_loss_price is None.
+        """
+        if order.quantity <= Decimal(0):
+            raise OrderRejectedError(
+                reason="quantity must be > 0",
+                symbol=order.symbol,
+                size=order.quantity,
+            )
         if order.stop_loss_price is None:
             raise MissingStopLossError(order.symbol)
 

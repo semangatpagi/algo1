@@ -8,6 +8,7 @@ from algo1.core.errors import (
     InsufficientMarginError,
     MaxDrawdownBreachedError,
     MissingStopLossError,
+    OrderRejectedError,
 )
 from algo1.core.models import Order
 from algo1.core.types import OrderType, Side
@@ -21,13 +22,17 @@ def rm() -> RiskManager:
     return RiskManager(initial_equity=INITIAL_EQUITY)
 
 
-def _order(*, stop_loss_price: Decimal | None = None) -> Order:
+def _order(
+    *,
+    stop_loss_price: Decimal | None = None,
+    quantity: Decimal = Decimal("0.1"),
+) -> Order:
     return Order(
         client_order_id=str(uuid4()),
         symbol="BTC-PERP",
         side=Side.LONG,
         order_type=OrderType.MARKET,
-        quantity=Decimal("0.1"),
+        quantity=quantity,
         stop_loss_price=stop_loss_price,
         created_at=datetime(2026, 1, 1, tzinfo=UTC),
         strategy_id="test",
@@ -276,3 +281,26 @@ def test_position_size_default_scenario_passes_cap(rm: RiskManager) -> None:
         equity=Decimal("10000"),
     )
     assert size == Decimal("50")
+
+
+# ── validate_order: quantity guard ────────────────────────────────────────────
+
+
+def test_validate_order_raises_on_zero_quantity(rm: RiskManager) -> None:
+    order = _order(quantity=Decimal("0"), stop_loss_price=Decimal("58000"))
+    with pytest.raises(OrderRejectedError) as exc_info:
+        rm.validate_order(order)
+    assert "quantity" in str(exc_info.value)
+
+
+def test_validate_order_raises_on_negative_quantity(rm: RiskManager) -> None:
+    order = _order(quantity=Decimal("-0.1"), stop_loss_price=Decimal("58000"))
+    with pytest.raises(OrderRejectedError):
+        rm.validate_order(order)
+
+
+def test_validate_order_quantity_check_fires_before_stop_loss_check(rm: RiskManager) -> None:
+    # qty=0 AND stop_loss=None — quantity guard fires first.
+    order = _order(quantity=Decimal("0"), stop_loss_price=None)
+    with pytest.raises(OrderRejectedError):
+        rm.validate_order(order)
