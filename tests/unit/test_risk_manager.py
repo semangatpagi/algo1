@@ -263,12 +263,14 @@ def test_position_size_custom_cap_triggers_earlier() -> None:
     # Cap = 0.5 × 10,000 = 5,000.
     # Entry 100, stop 98.4 → risk_per_unit = 1.6. qty = 100/1.6 = 62.5.
     # notional = 62.5 * 100 = 6,250 > cap 5,000.
-    with pytest.raises(InsufficientMarginError):
+    with pytest.raises(InsufficientMarginError) as exc_info:
         rm_tight.position_size(
             entry_price=Decimal("100"),
             stop_loss_price=Decimal("98.4"),
             equity=Decimal("10000"),
         )
+    assert exc_info.value.required == Decimal("6250")
+    assert exc_info.value.available == Decimal("5000")
 
 
 def test_position_size_default_scenario_passes_cap(rm: RiskManager) -> None:
@@ -312,11 +314,13 @@ def test_validate_order_quantity_check_fires_before_stop_loss_check(rm: RiskMana
 
 def test_update_equity_raises_on_zero_equity(rm: RiskManager) -> None:
     # Wiped account: drawdown = (10000 - 0) / 10000 = 100% > 10% limit.
-    with pytest.raises(MaxDrawdownBreachedError):
+    with pytest.raises(MaxDrawdownBreachedError) as exc_info:
         rm.update_equity(Decimal("0"))
+    assert "100.00%" in str(exc_info.value)
 
 
 def test_update_equity_raises_on_negative_equity(rm: RiskManager) -> None:
-    # Worse than wiped: drawdown > 100%, breaker trips.
-    with pytest.raises(MaxDrawdownBreachedError):
+    # Worse than wiped: drawdown = (10000 - (-100)) / 10000 = 101% > 10% limit.
+    with pytest.raises(MaxDrawdownBreachedError) as exc_info:
         rm.update_equity(Decimal("-100"))
+    assert "101.00%" in str(exc_info.value)

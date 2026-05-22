@@ -83,6 +83,8 @@ class RiskManager:
         cap = self.max_notional_pct * equity
         if notional > cap:
             # MVP: hardcoded USDT; promote to constructor param when multi-currency is needed.
+            # NOTE: `available` is the policy cap (max_notional_pct × equity), NOT the live
+            # account balance — the error message's "have X" reflects the cap, not real margin.
             raise InsufficientMarginError(
                 required=notional,
                 available=cap,
